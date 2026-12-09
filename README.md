@@ -2,6 +2,8 @@
 
 A small Spring Boot app that shows the Spring AI Session API. Each conversation is stored as a log of events in Postgres. The model sees a "view" of that log. Compaction shrinks the view when it gets long, but it never deletes rows. A recall tool lets the model search the whole log, including turns that dropped out of the view.
 
+Watch the video: [From Chat Memory to Sessions in Spring AI 2.1](https://youtu.be/q1NpIQLP-uI)
+
 ## Tested with
 
 Java 27, Spring Boot 4.2.0, Spring AI 2.1.0.
