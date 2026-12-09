@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: session-memory
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+    session:
+      repository:
+        jdbc:
+          initialize-schema: always

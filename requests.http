@@ -1,0 +1,99 @@
+# Session memory demo: run the requests in order, top to bottom.
+# Session ids come from the variables below. Bump the number to start a fresh session.
+#
+# Watch the log while you go:
+#   docker compose exec postgres psql -U myuser -d mydatabase \
+#     -c "select seq, session_id, event_type, message_type, left(message_content, 60) from ai_session_event order by seq;"
+
+@host = http://localhost:8080
+@chatSession = chat-1
+@otherSession = chat-2
+@compactSession = compact-1
+@recallSession = recall-1
+
+### 1. Normal: tell it your name
+POST {{host}}/chat/{{chatSession}}
+Content-Type: text/plain
+
+My name is Dan. Reply in one short sentence.
+
+### 2. Normal: same session remembers
+POST {{host}}/chat/{{chatSession}}
+Content-Type: text/plain
+
+What's my name? Reply in one short sentence.
+
+### 3. Normal: a different session knows nothing
+POST {{host}}/chat/{{otherSession}}
+Content-Type: text/plain
+
+What's my name? Reply in one short sentence.
+
+
+# Compaction: TurnCountTrigger(3) + lastTurns(3).
+# After turn 4 a COMPACTION event appears and turn 1 drops out of the view.
+
+### 4. Compaction: turn 1
+POST {{host}}/compact/{{compactSession}}
+Content-Type: text/plain
+
+My name is Dan. Reply in one short sentence.
+
+### 5. Compaction: turn 2
+POST {{host}}/compact/{{compactSession}}
+Content-Type: text/plain
+
+I live in Cleveland. Reply in one short sentence.
+
+### 6. Compaction: turn 3
+POST {{host}}/compact/{{compactSession}}
+Content-Type: text/plain
+
+I love pizza. Reply in one short sentence.
+
+### 7. Compaction: turn 4 (compacts after this reply)
+POST {{host}}/compact/{{compactSession}}
+Content-Type: text/plain
+
+What city do I live in? Reply in one short sentence.
+
+### 8. Compaction: turn 5, turn 1 is out of the view now
+POST {{host}}/compact/{{compactSession}}
+Content-Type: text/plain
+
+What's my name? Reply in one short sentence.
+
+
+# Recall: TurnCountTrigger(3) + lastTurns(2) + the conversation_search tool.
+# The hotel is only in turn 1, and compaction drops it before turn 5.
+# Turn 5 makes the model search the whole log, so look for TOOL rows in the table.
+
+### 9. Recall: turn 1, the only mention of the hotel
+POST {{host}}/recall/{{recallSession}}
+Content-Type: text/plain
+
+I booked the Hotel Aurora for my trip. Reply in one short sentence.
+
+### 10. Recall: turn 2
+POST {{host}}/recall/{{recallSession}}
+Content-Type: text/plain
+
+I'm flying out on Friday. Reply in one short sentence.
+
+### 11. Recall: turn 3
+POST {{host}}/recall/{{recallSession}}
+Content-Type: text/plain
+
+I want to try a good ramen place. Reply in one short sentence.
+
+### 12. Recall: turn 4 (compacts after this reply)
+POST {{host}}/recall/{{recallSession}}
+Content-Type: text/plain
+
+Remind me to pack a charger. Reply in one short sentence.
+
+### 13. Recall: turn 5, answered by searching the log
+POST {{host}}/recall/{{recallSession}}
+Content-Type: text/plain
+
+What hotel did I book? Reply in one short sentence.
